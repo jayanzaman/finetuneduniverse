@@ -203,6 +203,9 @@ function DoorView({
       return;
     }
     setOpening(true);
+    window.setTimeout(() => {
+      document.querySelector('.walk-threshold')?.scrollIntoView({ block: 'nearest' });
+    }, 0);
     window.setTimeout(goNext, 900);
   };
 
@@ -212,7 +215,6 @@ function DoorView({
     <article className={`walk-door${opening ? ' is-opening' : ''}`} aria-labelledby={`walk-door-${door.id}`}>
       <DoorRail current={door.n} crossedThrough={crossedThrough} />
       <p className="mono walk-scale">{SCALE_LABEL[scale]}</p>
-      <HallCorridor crossedThrough={Math.max(crossedThrough, alreadyCrossed ? door.n : crossedThrough)} current={door.n} />
 
       <p className="walk-before">{door.before}</p>
 
@@ -320,10 +322,12 @@ function DoorView({
       {opening && (
         <div className="walk-threshold" role="status">
           <div className="walk-threshold-door" />
-          <p>The door opens.</p>
-          <p className="walk-threshold-next">
-            {nextDoor ? `Door ${nextDoor.id} is still closed ahead.` : 'The hall ends. A cell is waiting.'}
-          </p>
+          <div className="walk-threshold-copy">
+            <p>The door opens.</p>
+            <p className="walk-threshold-next">
+              {nextDoor ? `Door ${nextDoor.id} is still closed ahead.` : 'The hall ends. A cell is waiting.'}
+            </p>
+          </div>
         </div>
       )}
     </article>
