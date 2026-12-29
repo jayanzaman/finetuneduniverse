@@ -38,6 +38,7 @@ describe('WalkApp', () => {
     expect(await screen.findByRole('heading', { name: /hall of thresholds/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /begin at the first door/i })).toBeTruthy();
     expect(screen.getAllByText(/cross the door before this one first/i).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/looking back down the hall/i)).toBeTruthy();
   });
 
   it('shows the first door unlikelihood and honesty lines', async () => {
@@ -46,6 +47,8 @@ describe('WalkApp', () => {
     expect(screen.getByText(/why this path was unlikely/i)).toBeTruthy();
     expect(screen.getByText(/a messy start is the easy one/i)).toBeTruthy();
     expect(screen.getByText(/what kind of claim this is/i)).toBeTruthy();
+    expect(screen.getByText(/this universe/i)).toBeTruthy();
+    expect(screen.getAllByText(/if this had failed/i).length).toBeGreaterThan(0);
   });
 
   it('opens and closes a side room without leaving the door', async () => {
@@ -68,5 +71,10 @@ describe('WalkApp', () => {
     render(<WalkApp doorId="03" />);
     expect(await screen.findByRole('heading', { name: /first stars/i })).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('keeps the inward ending closed until every door is crossed', async () => {
+    render(<WalkApp ending />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/walk'));
   });
 });

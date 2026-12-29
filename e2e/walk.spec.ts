@@ -14,6 +14,7 @@ test.describe('eight-door walk', () => {
     await page.getByRole('button', { name: /close this room/i }).click();
     await expect(page.getByRole('region', { name: /expansion rate/i })).toHaveCount(0);
 
+    await expect(page.getByText(/if this had failed/i).first()).toBeVisible();
     await page.getByRole('button', { name: /cross this door/i }).click();
     await expect(page.getByRole('heading', { name: /quarks to atoms/i })).toBeVisible();
   });
