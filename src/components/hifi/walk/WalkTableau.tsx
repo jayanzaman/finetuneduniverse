@@ -148,13 +148,10 @@ function TimeScene({ value, failed, ghost }: SceneProps & { ghost: boolean }) {
   return (
     <>
       <rect width="320" height="140" fill="#07071a" />
-      <rect x="16" y="58" width="288" height="10" rx="5" fill="#1a1a33" />
-      <rect x="16" y="58" width="160" height="10" rx="5" fill="#7A7BFF" opacity={ghost ? 0.45 : 0.95} />
-      <rect x="176" y="58" width="78" height="10" fill="#6FE4B1" opacity={ghost || failed ? 0.35 : 0.9} />
-      <circle cx={Math.min(292, Math.max(28, oxygenAt))} cy="63" r="6" fill={failed || ghost ? '#E78C5A' : '#6FE4B1'} />
-      <text x="16" y="92" fill="#B9B9CC" fontSize="11">microbial age</text>
-      <text x="168" y="42" fill="#6FE4B1" fontSize="11">oxygen</text>
-      <text x="236" y="92" fill="#B9B9CC" fontSize="11">later climb</text>
+      <rect x="16" y="64" width="288" height="12" rx="6" fill="#1a1a33" />
+      <rect x="16" y="64" width="160" height="12" rx="6" fill="#7A7BFF" opacity={ghost ? 0.45 : 0.95} />
+      <rect x="176" y="64" width="78" height="12" fill="#6FE4B1" opacity={ghost || failed ? 0.35 : 0.9} />
+      <circle cx={Math.min(292, Math.max(28, oxygenAt))} cy="70" r="7" fill={failed || ghost ? '#E78C5A' : '#6FE4B1'} />
     </>
   );
 }

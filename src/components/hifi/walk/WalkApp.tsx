@@ -151,6 +151,7 @@ function HallCorridor({ crossedThrough, current }: { crossedThrough: number; cur
             <span className="walk-corridor-leaf" />
             <span className="mono">{door.id}</span>
             <strong>{door.title}</strong>
+            <span className="walk-corridor-state">{state === 'locked' ? 'Closed' : state === 'crossed' ? 'Crossed' : 'Open'}</span>
           </>
         );
         return (
@@ -204,7 +205,12 @@ function DoorView({
     }
     setOpening(true);
     window.setTimeout(() => {
-      document.querySelector('.walk-threshold')?.scrollIntoView({ block: 'nearest' });
+      const panel = document.querySelector('.walk-threshold');
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      if (rect.bottom > window.innerHeight - 12 || rect.top < 72) {
+        panel.scrollIntoView({ block: 'nearest' });
+      }
     }, 0);
     window.setTimeout(goNext, 900);
   };
@@ -228,6 +234,13 @@ function DoorView({
       <div className="walk-tableau">
         <WalkTableau door={door.n} value={value} failed={failed} />
       </div>
+      {door.n === 7 && (
+        <p className="walk-time-legend">
+          <span>Microbial age</span>
+          <span>Oxygen</span>
+          <span>Later climb</span>
+        </p>
+      )}
 
       {door.n === 7 && <DoorSevenTime value={value} />}
 
