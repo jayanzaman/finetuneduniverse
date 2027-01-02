@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { SoundToggle } from './audio/SoundToggle';
 
 type TopNavProps = {
@@ -33,6 +34,7 @@ export function TopNav({ onIndex, onChapters, chaptersOpen = false, activeLabel 
         >
           Skip to chapter
         </button>
+        <Link href="/walk">Walk</Link>
         <SoundToggle />
       </div>
     </nav>

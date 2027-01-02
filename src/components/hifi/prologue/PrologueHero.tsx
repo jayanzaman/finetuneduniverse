@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { prefersReducedMotion } from '../motion';
 import { useProgression } from '../progression/ProgressionContext';
 import { CHAPTERS } from '../chapters';
@@ -116,6 +117,9 @@ export function PrologueHero({
         <button type="button" className="prologue-begin mono" onClick={onBegin}>
           Begin the descent
         </button>
+        <Link href="/walk" className="prologue-begin prologue-begin-walk mono">
+          Begin at the first door
+        </Link>
       </div>
 
       <div className={`prologue-scrollcue mono${settled ? ' is-visible' : ''}`} aria-hidden="true">
