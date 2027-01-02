@@ -17,6 +17,8 @@ export type WalkDoor = {
   before: string;
   circumstances: string[];
   ghost: string;
+  /** What the visitor watches almost happen in the scene. */
+  watchFailure: string;
   unlikely: string;
   honesty: string;
   crossing: string;
@@ -42,6 +44,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'It was not perfectly smooth. Tiny density differences were the seeds. Gravity later amplified them into galaxies.',
     ],
     ghost: 'Without that whisper of order: a featureless stillness, with no stars and no later story.',
+    watchFailure: 'A sky that never gathers. The seeds fade, and nothing is left for gravity to build.',
     unlikely:
       'A messy start is the easy one. If the beginning had been as disordered as a random start allows, there would have been no lasting gradients to feed on. What we measure is a sky almost perfectly even, with only a whisper of difference. That measurement is real. Why the universe began that way is still an open question.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[0].evidence]}. The smoothness is measured. Why it began that way is not settled.`,
@@ -92,7 +95,8 @@ export const WALK_DOORS: WalkDoor[] = [
       'The plasma cools. Quarks bind in threes, and protons and neutrons take shape.',
       'Matter and antimatter should have been made in equal amounts and cancelled. What remained was a surplus of about one matter particle in a billion. That leftover is all the matter that will ever exist.',
     ],
-    ghost: 'If the binding is loosened in the chapter’s teaching model, bound nuclei and light elements become unlikely. That band is an illustration, not a measured bound.',
+    ghost: 'If matter and antimatter had cancelled completely, the universe would have been left with almost no matter. The quark-binding band on the dial is a separate teaching model, not a measured bound.',
+    watchFailure: 'A universe left with almost no matter. The pairs cancel, and the leftover never remains.',
     unlikely:
       'The expected ending was almost nothing. Matter and antimatter meet and cancel, so a fair start with equal amounts of each should have left light, and no atoms. What we measure is a leftover of about one matter particle in a billion. That leftover is the measured surprise. Why it happened is still unresolved.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[1].evidence]}. The one-in-a-billion leftover is a measurement. The quark-binding band is a teaching model about nuclei and light elements.`,
@@ -133,6 +137,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'Stars fuse hydrogen into helium. Heavier stars build carbon, oxygen, and heavier nuclei, and supernovae and neutron-star mergers scatter them. A Sun-like star shines for about 10 billion years.',
     ],
     ghost: 'A star only half a Sun’s mass can fuse hydrogen and still never make the heavy elements. A much more massive star burns out far too quickly.',
+    watchFailure: 'A cold fog that never lights, and stars that never forge the heavy elements.',
     unlikely:
       'The universe could have stayed a cold fog of hydrogen and helium, with no new elements at all. Hydrogen and helium alone do not make rock, water, or a body. Stars had to light, and some had to cook carbon and oxygen and scatter them. The chapter gives no percentage for that. The surprise is that the dark fog did not stay a dark fog.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[2].evidence]}. Fusion and stellar lifetimes are observation plus model. How the first, never-seen stars handed on the element mix is still active work.`,
@@ -178,6 +183,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'At the heart of the Milky Way sits Sagittarius A*, about 4.1 million times the mass of the Sun. Around that darkness, a hundred billion stars keep a long, slow orbit.',
     ],
     ghost: 'If a young galaxy never settles, quiet orbits do not get a long stretch. Whether the central black hole is what settles the disc is still being worked out.',
+    watchFailure: 'A galaxy that never settles. The stars stay scattered, and no lasting disc appears.',
     unlikely:
       'After the first stars, the elements were scattered gas. That gas could have stayed thin and unused, or a young galaxy could have stayed violent for so long that quiet orbits never lasted. What happened here is that matter gathered, a disc settled, and orbits lasted. There is no honest percentage for that. The surprise is that a lasting home appeared at all.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[3].evidence]}. The black hole’s mass is measured. Its causal role in settling a galaxy is still being refined. A heavier black hole is not an established reason that planetary orbits become impossible.`,
@@ -222,6 +228,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'Distance alone does not decide the surface. Atmosphere, reflectivity, and greenhouse warming decide whether liquid water can last. Conservative models place that zone near 0.95 to 1.4 AU.',
     ],
     ghost: 'Inward by about a twentieth, the oceans boil. Outward by about a third, they freeze. This is a simplified surface-water model.',
+    watchFailure: 'A world that boils, or a world that freezes.',
     unlikely:
       'A planet can circle its star at almost any distance. Most of those distances are not a home for surface oceans. In the chapter’s simplified model of surface water around a Sun-like star, the band where liquid water can last is about 0.95 to 1.4 times Earth’s distance. That band is a teaching model, not a counted probability, and real habitability may be wider.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[4].evidence]}. The 0.95 to 1.4 AU zone is a simplified model of surface water. Subsurface oceans and tougher life could widen it.`,
@@ -268,6 +275,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'Laboratory chemistry has shown several plausible steps, including building blocks, membranes, and reactions that copy a template. Those steps are real. They are not a finished history.',
     ],
     ghost: 'Chemistry can join, break, and drift, and never begin copying itself. Without copying, a useful pattern does not last.',
+    watchFailure: 'Chemistry that never starts copying. The pieces form, then drift apart.',
     unlikely:
       'A warm pond can make molecules and still never start a life. Copying is the hard step: a molecule has to make another like itself, well enough that a useful pattern can last. The chapter gives no probability for that crossing. The surprise is that it happened here at all, and we still do not know how.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[5].evidence]}. No complete, historically verified pathway from geochemistry to the first evolving cells is known. The chapter’s ultraviolet window is a teaching control, not a measured threshold, and it is not why this step was unlikely.`,
@@ -319,6 +327,7 @@ export const WALK_DOORS: WalkDoor[] = [
       'Oxygen began accumulating in the air about 2.4 billion years ago, after a long microbial age. Then came cells that could use it, and much later, bodies.',
     ],
     ghost: 'A living planet can stay a world of microbes. The dates are read from the rock. The claim that each change had to arrive in a set order is an interpretation, not a measured law.',
+    watchFailure: 'A living world that stays microbial. The long wait never becomes bodies.',
     unlikely:
       'A living planet can stay microbial. Earth did, for a very long time. The path toward animals and people took billions of years, then oxygen, then more time. Those dates are observations. Whether the same long climb would happen on another living world is unknown. The surprise is the wait, and that the wait ended in something more than microbes.',
     honesty: `${EVIDENCE_LABELS[CHAPTERS[6].evidence]}. The timeline is observed. “Each change had to arrive in the right order” is interpretive. The oxygen-timing band on this door is a teaching model.`,
@@ -370,9 +379,10 @@ export const WALK_DOORS: WalkDoor[] = [
       'Read three letters at a time and there are 64 words. Sixty-one of them name the 20 amino acids. Three say stop. Only about 1 to 2 percent of the genome codes for protein. The rest largely decides when, where, and how much.',
     ],
     ghost: 'A modest protein, 150 amino acids long, has about 10^195 possible spellings. There are about 10^80 atoms in the observable universe. How many random spellings do anything useful is still debated, and this site does not pick a side.',
+    watchFailure: 'A code that does not write a body. The letters scatter, and no form is built.',
     unlikely:
       'Even a modest protein can be spelled in more ways than there are atoms in the observable universe. That count is real. It is not a proof that a working protein is almost impossible to find, because life searches that library by copying, error, and selection. How rare a working spelling is remains argued.',
-    honesty: `${EVIDENCE_LABELS[CHAPTERS[7].evidence]}. The code, the dictionary, and the size of the sequence library are established. How a four-letter code gives rise to consciousness is not settled.`,
+    honesty: `${EVIDENCE_LABELS[CHAPTERS[7].evidence]}. The code, the dictionary, and the size of the sequence library are established. How many random spellings do anything useful is still debated. How a four-letter code gives rise to consciousness is not settled.`,
     crossing: 'Eight thresholds. Fourteen billion years. From a whisper of order in the void to a species that can turn around and ask why.',
     controlChapter: 7,
     controlNote: 'Optional. There is no wrong length. The dial only changes how large the library of possible spellings is.',

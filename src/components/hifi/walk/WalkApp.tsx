@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -17,8 +17,8 @@ import { SoundToggle } from '../audio/SoundToggle';
 import { STAR_PALETTE } from '../chapters';
 import { prefersReducedMotion } from '../motion';
 import { WALK_DOORS, doorById, doorHref, type WalkDoor } from './doors';
-import { WalkTableau } from './WalkTableau';
-import { SCALE_LABEL, scaleForDoor } from './scale';
+import { WalkScene } from './WalkScene';
+import { SCALE_LABEL, scaleForDoor, scaleLabelForDoor } from './scale';
 import { setWalkSoundPlace } from './walkSound';
 import {
   canOpenDoor,
@@ -32,6 +32,8 @@ type WalkAppProps = {
   doorId?: string;
   ending?: boolean;
 };
+
+type Beat = 'path' | 'almost' | 'held';
 
 const emptySubscribe = () => () => {};
 
@@ -116,46 +118,62 @@ export function WalkApp({ doorId, ending = false }: WalkAppProps) {
 function HallView({ crossedThrough }: { crossedThrough: number }) {
   const frontier = frontierDoor(crossedThrough);
   const started = crossedThrough > 0;
+  const next = WALK_DOORS[started ? Math.min(frontier, 8) - 1 : 0];
 
   return (
     <section className="walk-hall" aria-labelledby="walk-hall-title">
       <p className="mono walk-kicker">Eight doors · {SCALE_LABEL.sky}</p>
       <h1 id="walk-hall-title" className="walk-title">The hall of thresholds</h1>
       <p className="walk-lead">
-        This is the story of the 8 thresholds everything had to cross. Walk them in order.
-        Each door opens on the few circumstances that carry the wonder, and on why that path was the narrow one.
+        Stand in the hall and walk it in order. Each door opens on a scene that can go wrong in front of you, and on why that path was the narrow one.
       </p>
+      <HallPassage crossedThrough={crossedThrough} current={0} />
       <div className="walk-hall-actions">
-        <Link href={doorHref(WALK_DOORS[started ? Math.min(frontier, 8) - 1 : 0])} className="hifi-btn primary">
-          {started ? (crossedThrough >= 8 ? 'Walk the doors again' : 'Continue the walk') : 'Begin at the first door'}
+        <Link href={doorHref(next)} className="hifi-btn primary">
+          {started ? (crossedThrough >= 8 ? 'Walk the doors again' : 'Continue down the hall') : 'Begin at the first door'}
         </Link>
         {crossedThrough >= 8 && (
-          <Link href="/walk/within" className="hifi-btn">Inside a cell</Link>
+          <Link href="/walk/within" className="hifi-btn">Look back up the chain</Link>
         )}
         <Link href="/" className="hifi-btn">Return to the descent</Link>
       </div>
-      <HallCorridor crossedThrough={crossedThrough} current={0} />
     </section>
   );
 }
 
-function HallCorridor({ crossedThrough, current }: { crossedThrough: number; current: number }) {
+function HallPassage({ crossedThrough, current }: { crossedThrough: number; current: number }) {
+  const here =
+    crossedThrough >= 8
+      ? 'The last door is behind you. The cell is open.'
+      : crossedThrough > 0
+        ? `You have crossed ${crossedThrough}. The next open door is ahead.`
+        : 'You are standing at the entrance. Only the first door is open.';
   return (
-    <ol className="walk-corridor" aria-label="Looking back down the hall">
+    <div className="walk-corridor">
+      <div className="walk-corridor-wall is-left" aria-hidden="true" />
+      <div className="walk-corridor-wall is-right" aria-hidden="true" />
+      <div className="walk-corridor-floor" aria-hidden="true" />
+      <p className="mono walk-corridor-here">{here}</p>
+    <ol className="walk-passage" aria-label="Looking back down the hall">
       {WALK_DOORS.map((door) => {
         const open = canOpenDoor(door.n, crossedThrough);
         const crossed = door.n <= crossedThrough;
         const state = door.n === current ? 'current' : crossed ? 'crossed' : open ? 'open' : 'locked';
+        const depth = current === 0 ? door.n : Math.abs(door.n - current) + 1;
         const body = (
           <>
-            <span className="walk-corridor-leaf" />
+            <span className="walk-passage-leaf" />
             <span className="mono">{door.id}</span>
             <strong>{door.title}</strong>
-            <span className="walk-corridor-state">{state === 'locked' ? 'Closed' : state === 'crossed' ? 'Crossed' : 'Open'}</span>
+            <span className="walk-corridor-state">{state === 'locked' ? 'Closed' : state === 'crossed' ? 'Crossed' : state === 'current' ? 'Here' : 'Open'}</span>
           </>
         );
         return (
-          <li key={door.id} className={`walk-corridor-door is-${state}`}>
+          <li
+            key={door.id}
+            className={`walk-passage-door is-${state}`}
+            style={{ ['--depth' as string]: String(depth) }}
+          >
             {open ? (
               <Link href={doorHref(door)}>{body}</Link>
             ) : (
@@ -168,6 +186,7 @@ function HallCorridor({ crossedThrough, current }: { crossedThrough: number; cur
         );
       })}
     </ol>
+    </div>
   );
 }
 
@@ -181,6 +200,8 @@ function DoorView({
   const router = useRouter();
   const [roomId, setRoomId] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [beat, setBeat] = useState<Beat>('path');
+  const stageRef = useRef<HTMLDivElement>(null);
   const room = door.rooms.find((item) => item.id === roomId) ?? null;
   const chapterIndex = door.n - 1;
   const content = CHAPTER_CONTENT[chapterIndex];
@@ -190,7 +211,19 @@ function DoorView({
 
   const alreadyCrossed = door.n <= crossedThrough;
   const nextDoor = door.n < 8 ? WALK_DOORS[door.n] : null;
-  const scale = scaleForDoor(door.n);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      const id = window.requestAnimationFrame(() => setBeat('held'));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const almost = window.setTimeout(() => setBeat('almost'), 1600);
+    const held = window.setTimeout(() => setBeat('held'), 3800);
+    return () => {
+      window.clearTimeout(almost);
+      window.clearTimeout(held);
+    };
+  }, [door.n]);
 
   const goNext = () => {
     if (nextDoor) router.push(doorHref(nextDoor));
@@ -204,24 +237,17 @@ function DoorView({
       return;
     }
     setOpening(true);
-    window.setTimeout(() => {
-      const panel = document.querySelector('.walk-threshold');
-      if (!panel) return;
-      const rect = panel.getBoundingClientRect();
-      if (rect.bottom > window.innerHeight - 12 || rect.top < 72) {
-        panel.scrollIntoView({ block: 'nearest' });
-      }
-    }, 0);
-    window.setTimeout(goNext, 900);
+    window.scrollTo?.(0, 0);
+    window.setTimeout(goNext, 1100);
   };
 
   const outcome = useMemo(() => (model ? model.outcome(value) : null), [model, value]);
+  const caption = failed || beat === 'almost' ? door.watchFailure : door.circumstances[0];
 
   return (
     <article className={`walk-door${opening ? ' is-opening' : ''}`} aria-labelledby={`walk-door-${door.id}`}>
-      <DoorRail current={door.n} crossedThrough={crossedThrough} />
-      <p className="mono walk-scale">{SCALE_LABEL[scale]}</p>
-
+      <DoorTrail current={door.n} crossedThrough={crossedThrough} />
+      <p className="mono walk-scale">{scaleLabelForDoor(door.n)}</p>
       <p className="walk-before">{door.before}</p>
 
       <div className="walk-mark">
@@ -231,38 +257,55 @@ function DoorView({
       <h1 id={`walk-door-${door.id}`} className="walk-title">{door.title}</h1>
       <p className="walk-question">{door.question}</p>
 
-      <div className="walk-tableau">
-        <WalkTableau door={door.n} value={value} failed={failed} />
-      </div>
-      {door.n === 7 && (
-        <p className="walk-time-legend">
-          <span>Microbial age</span>
-          <span>Oxygen</span>
-          <span>Later climb</span>
+      <div className="walk-stage" ref={stageRef}>
+        <div className={`walk-stage-door${opening ? ' is-open' : ''}`} aria-hidden="true" />
+        <WalkScene door={door.n} value={value} failed={failed && door.n !== 2} beat={beat} />
+        <p className="walk-stage-caption" role="status">
+          {failed || beat === 'almost' ? 'The failure almost happens' : beat === 'path' ? 'The unlikely path' : 'This path holds'}
+          <span>{caption}</span>
         </p>
-      )}
+      </div>
 
-      {door.n === 7 && <DoorSevenTime value={value} />}
+      <div className="walk-watch-row">
+        <button
+          type="button"
+          className="hifi-btn"
+          onClick={() => {
+            setBeat('path');
+            stageRef.current?.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }}
+        >
+          Watch the path
+        </button>
+        <button
+          type="button"
+          className="hifi-btn"
+          onClick={() => {
+            setBeat('almost');
+            stageRef.current?.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }}
+        >
+          Watch the failure almost happen
+        </button>
+      </div>
+
+      <p className="walk-unlikely">
+        <span className="mono">Why this path was unlikely</span>
+        {door.unlikely}
+      </p>
+      <p className="walk-honesty">
+        <span className="mono">What kind of claim this is</span>
+        {door.honesty}
+      </p>
 
       <ul className="walk-circumstances">
         {door.circumstances.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-
       <p className="walk-ghost">
         <span className="mono">If this had failed</span>
         {door.ghost}
-      </p>
-
-      <p className="walk-unlikely">
-        <span className="mono">Why this path was unlikely</span>
-        {door.unlikely}
-      </p>
-
-      <p className="walk-honesty">
-        <span className="mono">What kind of claim this is</span>
-        {door.honesty}
       </p>
 
       {model && door.controlChapter != null && (
@@ -306,13 +349,9 @@ function DoorView({
             <p>{room.body}</p>
             <div className="walk-room-actions">
               {room.labHref && (
-                <Link href={room.labHref} className="hifi-btn">
-                  Open the existing lab
-                </Link>
+                <Link href={room.labHref} className="hifi-btn">Open the existing lab</Link>
               )}
-              <button type="button" className="hifi-btn" onClick={() => setRoomId(null)}>
-                Close this room
-              </button>
+              <button type="button" className="hifi-btn" onClick={() => setRoomId(null)}>Close this room</button>
             </div>
           </div>
         )}
@@ -322,9 +361,7 @@ function DoorView({
 
       <div className="walk-cross-row">
         {door.n > 1 && (
-          <Link href={doorHref(WALK_DOORS[door.n - 2])} className="hifi-btn">
-            Previous door
-          </Link>
+          <Link href={doorHref(WALK_DOORS[door.n - 2])} className="hifi-btn">Previous door</Link>
         )}
         <Link href="/walk" className="hifi-btn">Look back down the hall</Link>
         <button type="button" className="hifi-btn primary" onClick={cross} disabled={opening}>
@@ -347,71 +384,7 @@ function DoorView({
   );
 }
 
-function DoorSevenTime({ value }: { value: number }) {
-  const [progress, setProgress] = useState(0);
-  const reduced = typeof window !== 'undefined' && prefersReducedMotion();
-
-  useEffect(() => {
-    if (reduced) {
-      const id = requestAnimationFrame(() => setProgress(1));
-      return () => cancelAnimationFrame(id);
-    }
-    const started = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - started) / 4200);
-      setProgress(t);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [reduced]);
-
-  const phase = progress < 0.62 ? 'A long microbial age' : progress < 0.78 ? 'Oxygen arrives' : 'The later climb';
-
-  return (
-    <div className="walk-time" aria-label="Time on this planet">
-      <p className="mono">{phase}</p>
-      <div className="walk-time-track">
-        <span className="walk-time-microbes" />
-        <span className="walk-time-oxygen" style={{ left: `${(value / 4.6) * 100}%` }} />
-        <span className="walk-time-playhead" style={{ width: `${progress * 100}%` }} />
-      </div>
-      <p>Most of the bar is the long microbial age. Oxygen is a hinge. The later climb is short.</p>
-    </div>
-  );
-}
-
-function EndingView() {
-  return (
-    <section className="walk-ending" aria-labelledby="walk-ending-title">
-      <DoorRail current={8} crossedThrough={8} />
-      <p className="mono walk-scale">{SCALE_LABEL.person}</p>
-      <h1 id="walk-ending-title" className="walk-title">Inside a cell</h1>
-      <p className="walk-lead">
-        The hall is behind you. The last scale is not a galaxy. It is a cell, and a four-letter code,
-        and someone who can turn around and ask why.
-      </p>
-      <div className="walk-tableau">
-        <WalkTableau door={8} value={150} failed={false} />
-      </div>
-      <p className="walk-honesty">
-        <span className="mono">What remains open</span>
-        How a four-letter code gives rise to consciousness is not settled. Why the universe began ordered,
-        why any matter survived, and how chemistry began copying itself are still open too.
-      </p>
-      <p className="walk-crossing">
-        Eight thresholds. Fourteen billion years. From a whisper of order in the void to a species that can turn around and ask why.
-      </p>
-      <div className="walk-cross-row">
-        <Link href="/walk" className="hifi-btn">Look back down the hall</Link>
-        <Link href="/" className="hifi-btn">Return to the descent</Link>
-      </div>
-    </section>
-  );
-}
-
-function DoorRail({ current, crossedThrough }: { current: number; crossedThrough: number }) {
+function DoorTrail({ current, crossedThrough }: { current: number; crossedThrough: number }) {
   return (
     <ol className="walk-rail" aria-label="The eight doors">
       {WALK_DOORS.map((door) => {
@@ -430,5 +403,42 @@ function DoorRail({ current, crossedThrough }: { current: number; crossedThrough
         );
       })}
     </ol>
+  );
+}
+
+function EndingView() {
+  return (
+    <section className="walk-ending" aria-labelledby="walk-ending-title">
+      <p className="mono walk-scale">{SCALE_LABEL.person}</p>
+      <h1 id="walk-ending-title" className="walk-title">Inside a cell</h1>
+      <p className="walk-lead">
+        The hall is behind you. Look back up the chain: a cell, a remade world, a warm world, a warm orbit, a galaxy, a first star, the first matter, and the whole sky.
+      </p>
+      <div className="walk-stage">
+        <WalkScene door={8} value={150} failed={false} beat="held" />
+      </div>
+      <ol className="walk-chain" aria-label="Look back up the chain">
+        {[...WALK_DOORS].reverse().map((door) => (
+          <li key={door.id}>
+            <Link href={doorHref(door)}>
+              <span className="mono">{scaleLabelForDoor(door.n)}</span>
+              <strong>Door {door.id} · {door.title}</strong>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <p className="walk-honesty">
+        <span className="mono">What remains open</span>
+        How a four-letter code gives rise to consciousness is not settled. Why the universe began ordered,
+        why any matter survived, and how chemistry began copying itself are still open too.
+      </p>
+      <p className="walk-crossing">
+        Eight thresholds. Fourteen billion years. From a whisper of order in the void to a species that can turn around and ask why.
+      </p>
+      <div className="walk-cross-row">
+        <Link href="/walk" className="hifi-btn">Look back down the hall</Link>
+        <Link href="/" className="hifi-btn">Return to the descent</Link>
+      </div>
+    </section>
   );
 }

@@ -47,7 +47,7 @@ describe('WalkApp', () => {
     expect(screen.getByText(/why this path was unlikely/i)).toBeTruthy();
     expect(screen.getByText(/a messy start is the easy one/i)).toBeTruthy();
     expect(screen.getByText(/what kind of claim this is/i)).toBeTruthy();
-    expect(screen.getByText(/this universe/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /watch the failure almost happen/i })).toBeTruthy();
     expect(screen.getAllByText(/if this had failed/i).length).toBeGreaterThan(0);
   });
 

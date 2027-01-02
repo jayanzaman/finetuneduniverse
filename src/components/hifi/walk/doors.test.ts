@@ -34,6 +34,7 @@ describe('eight-door walk copy', () => {
     expect(life.honesty).toMatch(/not a measured threshold/);
     expect(life.controlChapter).toBeNull();
     expect(WALK_DOORS[7].honesty).toMatch(/consciousness is not settled/);
+    expect(WALK_DOORS[7].honesty).toMatch(/still debated/);
     expect(WALK_DOORS[7].unlikely).toMatch(/does not pick a side|remains argued/);
   });
 
